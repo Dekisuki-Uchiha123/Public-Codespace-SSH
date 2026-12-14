@@ -1,0 +1,10 @@
+# Local runtime state (never commit secrets or logs)
+*.log
+*.pid
+.env
+.env.*
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+node_modules/
