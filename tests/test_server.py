@@ -592,6 +592,60 @@ class ServerCase(unittest.TestCase):
                 proc.kill()
             log.close()
 
+    def test_18_allowed_origins_env(self):
+        env = os.environ.copy()
+        env.update(
+            {
+                "PCS_STATE_DIR": self.state,
+                "PCS_PASSWORD": PASSWORD,
+                "PCS_SKIP_VISIBILITY": "1",
+                "PCS_ALLOWED_ORIGINS": "https://preview.example.test, other.proxy.test",
+            }
+        )
+        port = free_port()
+        log = open(Path(self.tmp) / "server3.log", "wb")
+        proc = subprocess.Popen(
+            [sys.executable, str(SERVER), "--port", str(port), "--host", "127.0.0.1", "--workdir", self.tmp],
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            env=env,
+            cwd=str(REPO),
+        )
+        try:
+            http = Http(f"http://127.0.0.1:{port}")
+            deadline = time.time() + 10
+            while time.time() < deadline:
+                try:
+                    if http.get("/healthz")[0] == 200:
+                        break
+                except Exception:
+                    time.sleep(0.1)
+            status, _, _ = http.post_json(
+                "/api/login",
+                {"password": PASSWORD},
+                headers={"Origin": "https://preview.example.test", "X-Forwarded-For": "10.12.12.1"},
+            )
+            self.assertEqual(status, 200)
+            status, _, _ = http.post_json(
+                "/api/login",
+                {"password": PASSWORD},
+                headers={"Origin": "http://other.proxy.test:8443", "X-Forwarded-For": "10.12.12.2"},
+            )
+            self.assertEqual(status, 200)
+            status, _, _ = http.post_json(
+                "/api/login",
+                {"password": PASSWORD},
+                headers={"Origin": "https://evil.example", "X-Forwarded-For": "10.12.12.3"},
+            )
+            self.assertEqual(status, 403)
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+            log.close()
+
     def test_17_head_requests_have_no_body(self):
         with socket.create_connection(("127.0.0.1", self.port), timeout=5) as s:
             s.sendall(
