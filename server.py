@@ -300,6 +300,7 @@ class Config:
     max_lockout: float = 3600.0
     max_fails_global: int = 30
     global_lockout: float = 60.0
+    allowed_origins: Tuple[str, ...] = ()  # extra Origin hosts allowed (reverse proxies)
 
 
 def build_config(args: argparse.Namespace) -> Config:
@@ -327,6 +328,11 @@ def build_config(args: argparse.Namespace) -> Config:
         max_lockout=_env_float("PCS_MAX_LOCKOUT", 3600.0, 1.0),
         max_fails_global=_env_int("PCS_MAX_FAILS_GLOBAL", 30, 1, 100000),
         global_lockout=_env_float("PCS_GLOBAL_LOCKOUT", 60.0, 1.0),
+        allowed_origins=tuple(
+            item.strip().lower()
+            for item in (os.environ.get("PCS_ALLOWED_ORIGINS") or "").split(",")
+            if item.strip()
+        ),
     )
 
 
@@ -1172,6 +1178,11 @@ class App:
         forwarded_host = req.header("x-forwarded-host").split(",")[0].strip().lower()
         if forwarded_host and origin_netloc == forwarded_host:
             return True
+        origin_host = origin_netloc.split(":", 1)[0]
+        for allowed in self.config.allowed_origins:
+            allowed_netloc = allowed.split("://", 1)[-1].split("/", 1)[0]
+            if origin_netloc == allowed_netloc or origin_host == allowed_netloc.split(":", 1)[0]:
+                return True
         # Behind the GitHub Codespaces port proxy the Host header may be
         # rewritten. In that case accept the browser Origin only when it is
         # this codespace's own forwarded port hostname.

@@ -203,6 +203,7 @@ All optional; defaults work in a Codespace.
 | `PCS_MAX_SESSIONS` | `32` | Maximum concurrent authenticated sessions |
 | `PCS_SKIP_VISIBILITY` | — | Set to `1` to skip calling `gh codespace ports visibility` |
 | `PCS_COOKIE_SECURE` | `auto` | `auto`, `always`, or `never` for the `Secure` cookie flag |
+| `PCS_ALLOWED_ORIGINS` | — | Comma-separated extra Origin hosts to accept (for running behind a reverse proxy that rewrites `Host`) |
 | `PCS_MAX_FAILS_PER_IP` / `PCS_LOCKOUT` | `5` / `60` | Failed logins from one IP before a temporary lockout (doubles each time) |
 | `PCS_MAX_FAILS_GLOBAL` | `30` | Failed logins from all IPs before a short global pause |
 | `PCS_FAIL_WINDOW` | `300` | Window (seconds) in which failures are counted |
