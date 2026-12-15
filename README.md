@@ -235,6 +235,37 @@ All optional; defaults work in a Codespace.
 
 ---
 
+## 6a. Sharing with other people (how access works)
+
+**Visitors do not need a GitHub account, a Codespace, or `gh`.** Only you (the owner) run
+the Codespace. Everyone else just opens the public URL:
+
+1. You run `./start.sh` in your Codespace. It marks port 2222 **public**
+   (`gh codespace ports visibility 2222:public`), which turns
+   `https://<your-codespace-name>-2222.app.github.dev/` into a normal public HTTPS site.
+   GitHub's docs: *"After you make a port public, anyone who knows the URL and port number
+   can view the running application without needing to authenticate."*
+2. You send those people the URL and the password you created. They open the URL in any
+   browser (or a text browser) and get the password prompt — no GitHub login involved.
+3. Our server is the gatekeeper: nothing (shell, `/console`, `/ws`) is served without the
+   password, and failed logins are rate-limited.
+
+**But the availability limits are on *your* side, not theirs:**
+
+| Limit | Detail | What to do |
+|-------|--------|------------|
+| Idle timeout | A Codespace stops after **30 minutes** without activity by default. Visits to the web page alone do *not* count as activity unless they produce terminal output; typing in the console does. | Raise **Settings → Codespaces → Default idle timeout** up to **240 minutes** (4 h), or create it with `gh codespace create --idle-timeout 240m` |
+| Max lifetime | Even with activity, a Codespace is shut down after **12 hours**; after that it must be restarted (starting it again re-marks the port public via `devcontainer.json`). | Share the URL again after a restart — the URL stays the same, the password stays the same |
+| Free quota | GitHub Free includes **120 core-hours/month** on a 2-core machine (about 60 running hours) + 15 GB-month storage; only the Codespace owner's quota is used | Stop the Codespace (`./stop.sh` / stop it in the UI) when nobody needs it |
+| Stopping it | Stopping the Codespace or making the port private cuts everyone off immediately | Ports tab → right-click 2222 → **Port Visibility → Private** |
+| Org policy | Organization-owned codespaces can be forbidden from making ports public | Use a personal account, or a tunnel (below) |
+
+**If the codespace must run somewhere other than Codespaces** (no idle timeout, no port
+policy), the same `server.py` works on any Linux box/VPS: run `./start.sh --port 2222`
+and put any HTTPS tunnel or reverse proxy in front of it (Cloudflare Tunnel, Caddy, etc.).
+Note that in that case the person hosting it *is* the one giving shell access to that
+machine — same security rules apply (strong password, stop when done).
+
 ## 7. Troubleshooting
 
 | Symptom | Fix |
