@@ -1904,6 +1904,10 @@ async def expose_public(config: Config) -> None:
         else:
             log_line("Note: the public URL did not answer yet — give it a few seconds, then refresh.")
         log_line("Share the URL and password with the people who should get shell access.")
+        log_line(
+            "Note: the Codespace stays reachable only while it is running (idle timeout, default 30 min; "
+            "raise it up to 240 min in GitHub Settings -> Codespaces)."
+        )
     else:
         log_line("Could not set the port to public automatically.")
         if last_error:
